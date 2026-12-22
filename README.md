@@ -361,7 +361,7 @@ RFC3339 — и нормализуются в формат API (`yyyy-MM-dd'T'HH:
 | Команда | Назначение |
 |---|---|
 | `init` | создать локальный кеш (требуются права root) |
-| `version` | версия CLI (`ticktick-cli 1.1.0`) |
+| `version` | версия CLI (`ticktick-cli 0.0.2`) |
 | `help` | справка по любой команде |
 | `completion` | автодополнение для bash/zsh/fish/powershell |
 
