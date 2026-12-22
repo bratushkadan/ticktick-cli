@@ -34,3 +34,15 @@ func TestStopwatchOutput(t *testing.T) {
 		}
 	}
 }
+
+func TestStopwatchRejectsAmbiguousTime(t *testing.T) {
+	for _, action := range []string{"start", "stop"} {
+		cmd := newV2Cmd()
+		cmd.SetArgs([]string{"focus", action, "--at", "2026-01-02 14:30"})
+		cmd.SilenceUsage = true
+		cmd.SilenceErrors = true
+		if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), "RFC3339") {
+			t.Fatal(err)
+		}
+	}
+}

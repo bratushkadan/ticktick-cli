@@ -80,6 +80,8 @@ func webRequest[T any](ctx context.Context, c *V2Client, version, method, path s
 	return webEndpoint[T](ctx, c, version, method, c.origin+"/api/"+version+path, query, body, nil)
 }
 
+var errEmptyWebResponse = errors.New("empty web API response")
+
 func webEndpoint[T any](ctx context.Context, c *V2Client, version, method, endpoint string, query url.Values, body any, headers http.Header) (T, error) {
 	var result T
 	var reader io.Reader
@@ -123,6 +125,9 @@ func webEndpoint[T any](ctx context.Context, c *V2Client, version, method, endpo
 	}
 	decoder := json.NewDecoder(resp.Body)
 	if err := decoder.Decode(&result); err != nil {
+		if err == io.EOF && resp.StatusCode == http.StatusOK {
+			return result, errEmptyWebResponse
+		}
 		return result, fmt.Errorf("invalid %s API response", version)
 	}
 	if decoder.Decode(new(json.RawMessage)) != io.EOF {

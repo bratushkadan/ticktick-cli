@@ -17,18 +17,20 @@ type FocusTarget struct {
 	ID    string `json:"id"`
 	Type  int    `json:"type"`
 	Title string `json:"title"`
+	Time  string `json:"time,omitempty"`
 }
 
 type FocusState struct {
-	ID      string        `json:"id"`
-	Type    int           `json:"type"`
-	Status  int           `json:"status"`
-	Valid   bool          `json:"valid"`
-	Exited  bool          `json:"exited"`
-	End     string        `json:"endTime"`
-	Start   string        `json:"startTime"`
-	Targets []FocusTarget `json:"focusOnLogs"`
-	Pauses  []struct {
+	ID       string         `json:"id"`
+	Type     int            `json:"type"`
+	Status   int            `json:"status"`
+	Valid    bool           `json:"valid"`
+	Exited   bool           `json:"exited"`
+	End      string         `json:"endTime"`
+	Start    string         `json:"startTime"`
+	Segments []FocusSegment `json:"focusTasks"`
+	Targets  []FocusTarget  `json:"focusOnLogs"`
+	Pauses   []struct {
 		Type int    `json:"type"`
 		Time string `json:"time"`
 	} `json:"pauseLogs"`
@@ -126,6 +128,20 @@ func focusID(now time.Time) (string, error) {
 // Stopwatch reads the current state before each change. A nil target on start
 // means no task. Other operations preserve the current binding except switch.
 func (c *V2Client) Stopwatch(ctx context.Context, action string, target *FocusTarget) (*FocusState, error) {
+	return c.StopwatchAt(ctx, action, target, time.Time{})
+}
+
+// StopwatchAt timestamps a start or stop in the past. Zero means server sync
+// followed by an operation at the current time, as in Stopwatch.
+func (c *V2Client) StopwatchAt(ctx context.Context, action string, target *FocusTarget, at time.Time) (*FocusState, error) {
+	if !at.IsZero() {
+		if action != "start" && action != "stop" {
+			return nil, errors.New("only start and stop support --at")
+		}
+		if at.After(time.Now()) {
+			return nil, errors.New("--at cannot be in the future")
+		}
+	}
 	device, err := focusID(time.Now())
 	if err != nil {
 		return nil, err
@@ -142,6 +158,13 @@ func (c *V2Client) Stopwatch(ctx context.Context, action string, target *FocusTa
 		return current, nil
 	}
 	now := time.Now().UTC()
+	stamp := now
+	if !at.IsZero() {
+		stamp = at.UTC().Truncate(time.Millisecond)
+		if action == "start" && now.Sub(stamp) >= 12*time.Hour {
+			return nil, errors.New("stopwatch start must be less than 12 hours ago")
+		}
+	}
 	var id string
 	var binding FocusTarget
 	if action == "start" {
@@ -186,6 +209,11 @@ func (c *V2Client) Stopwatch(ctx context.Context, action string, target *FocusTa
 		op = "focus"
 		want = current.Status
 	case "stop":
+		if !at.IsZero() {
+			if err := current.checkStopTime(stamp); err != nil {
+				return nil, err
+			}
+		}
 		op = "finish"
 		want = 2
 	default:
@@ -203,7 +231,7 @@ func (c *V2Client) Stopwatch(ctx context.Context, action string, target *FocusTa
 		}
 		operation := focusOperation{
 			ID: oid, ObjectID: id, ObjectType: 1, Op: name,
-			Manual: true, Time: now.Format(focusLayout),
+			Manual: true, Time: stamp.Format(focusLayout),
 			TargetID: binding.ID, Title: binding.Title,
 		}
 		if binding.ID != "" {
@@ -219,5 +247,29 @@ func (c *V2Client) Stopwatch(ctx context.Context, action string, target *FocusTa
 	if s == nil || s.ID != id || s.Type != 1 || !s.Valid || s.Status != want || s.Target().ID != binding.ID {
 		return nil, errors.New("server did not confirm stopwatch change; check status before retrying")
 	}
+	if !at.IsZero() {
+		actual := s.Start
+		if action == "stop" {
+			actual = s.End
+		}
+		confirmed, err := time.Parse(focusLayout, actual)
+		if err != nil || !confirmed.Equal(stamp) {
+			return nil, errors.New("server did not confirm requested time; check status and history before retrying")
+		}
+	}
 	return s, nil
+}
+
+func (s FocusState) checkStopTime(at time.Time) error {
+	elapsed, err := s.Elapsed(at)
+	if err != nil || elapsed <= 0 {
+		return errors.New("--at must follow the start and the last pause or resume")
+	}
+	for _, target := range s.Targets {
+		changed, err := time.Parse(focusLayout, target.Time)
+		if err != nil || changed.After(at) {
+			return errors.New("cannot end before a task change or with unknown task timing")
+		}
+	}
+	return nil
 }

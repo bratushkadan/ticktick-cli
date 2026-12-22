@@ -37,9 +37,17 @@ func stopwatchTask(id string) (*api.FocusTarget, error) {
 }
 
 func stopwatchCommand(action, description string) *cobra.Command {
-	var id string
+	var id, atFlag string
 	var show bool
 	cmd := &cobra.Command{Use: action, Short: description, Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
+		var at time.Time
+		if cmd.Flags().Changed("at") {
+			parsed, err := time.Parse(time.RFC3339, atFlag)
+			if err != nil || parsed.IsZero() {
+				return errors.New("--at requires an RFC3339 timestamp with timezone")
+			}
+			at = parsed
+		}
 		client, out, err := newV2CLIClient()
 		if err != nil {
 			return err
@@ -51,14 +59,21 @@ func stopwatchCommand(action, description string) *cobra.Command {
 				return err
 			}
 		}
-		s, err := client.Stopwatch(cmd.Context(), action, task)
+		s, err := client.StopwatchAt(cmd.Context(), action, task, at)
 		if err != nil {
 			return err
+		}
+		if action == "stop" {
+			if err := client.SaveStopwatch(cmd.Context(), s); err != nil {
+				return fmt.Errorf("stopwatch stopped but history not confirmed; inspect focus list before retrying: %w", err)
+			}
 		}
 		view := struct {
 			State    string `json:"state"`
 			Kind     string `json:"kind,omitempty"`
 			ID       string `json:"id,omitempty"`
+			Start    string `json:"startTime,omitempty"`
+			End      string `json:"endTime,omitempty"`
 			Elapsed  *int64 `json:"elapsedSeconds,omitempty"`
 			TargetID string `json:"focusOnId,omitempty"`
 			Title    string `json:"focusOnTitle,omitempty"`
@@ -76,6 +91,10 @@ func stopwatchCommand(action, description string) *cobra.Command {
 				view.TargetID = s.Target().ID
 			}
 			if s.Type == 1 {
+				view.Start = v2SafeTime(s.Start, time.RFC3339Nano)
+				if s.Status == 2 {
+					view.End = v2SafeTime(s.End, time.RFC3339Nano)
+				}
 				elapsed, err := s.Elapsed(time.Now())
 				if err != nil {
 					return err
@@ -108,6 +127,9 @@ func stopwatchCommand(action, description string) *cobra.Command {
 		if action == "switch" {
 			_ = cmd.MarkFlagRequired("task")
 		}
+	}
+	if action == "start" || action == "stop" {
+		cmd.Flags().StringVar(&atFlag, "at", "", "past RFC3339 time with zone, e.g. 2026-12-22T09:30:00+03:00")
 	}
 	cmd.Flags().BoolVar(&show, "show-task", false, "include original target ID and title in output")
 	return cmd

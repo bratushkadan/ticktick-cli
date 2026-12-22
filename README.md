@@ -110,6 +110,7 @@ export TICKTICK_TOKEN="$TOKEN"
 | `v2 search <keywords>` | Независимые границы срока задачи `--due-from` и `--due-to` в Unix-миллисекундах. Статусы `--status open` (0), `--status completed` (1 и 2) или список чисел. `--projects`, `--tags` принимают списки через запятую и повторяемые флаги. `--include-closed` включает закрытые списки. Пустой запрос пропускается. |
 | `v2 completed` | По умолчанию используется `completedInAll/`, с `--all` используется `all/completed/`, а с `--project <id>` — история одного списка. `--from` по умолчанию пустой, `--to` — текущее время, `--limit` — 100. Даты без смещения считаются UTC. Для следующей страницы подставьте `nextTo` в `--to`. Граничная задача может повториться, её можно сверить по обезличенному ID. |
 | `v2 focus heatmap\|dist\|clock\|clock-by-day` | Обязательные `--from` и `--to` в формате `YYYYMMDD` или `YYYY-MM-DD`. Длительности выводятся в единицах ответа API. |
+| `v2 focus start --at TIME`, `v2 focus stop --at TIME` | Начать или завершить текущий отсчёт задним числом. Время в RFC3339 с часовым поясом. [Примеры и проверка истории](docs/stopwatch.md). |
 | `v2 focus status` | [Живой секундомер](docs/stopwatch.md) через `ms.ticktick.com`. Флаг `--show-task` возвращает исходный ID и название цели. |
 | `v2 focus start [--task ID]`, `switch --task ID`, `pause`, `resume`, `stop` | Управление секундомером. Для привязки задачи обновите кэш через `v3 active --cache-ids --json`. |
 | `v2 focus general` | Общая статистика Pomodoro и статистика за сегодня. |
@@ -367,7 +368,7 @@ RFC3339 — и нормализуются в формат API (`yyyy-MM-dd'T'HH:
 | Команда | Назначение |
 |---|---|
 | `init` | создать локальный кеш (требуются права root) |
-| `version` | версия CLI (`ticktick-cli 0.0.3`) |
+| `version` | версия CLI (`ticktick-cli 0.0.4`) |
 | `help` | справка по любой команде |
 | `completion` | автодополнение для bash/zsh/fish/powershell |
 
