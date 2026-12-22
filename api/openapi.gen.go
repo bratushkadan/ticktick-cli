@@ -918,6 +918,9 @@ type Task struct {
 	// AssigneeUsername Username of the project member assigned to the task.
 	AssigneeUsername *string `json:"assigneeUsername,omitempty"`
 
+	// ColumnId Section identifier within the task's project.
+	ColumnId *string `json:"columnId,omitempty"`
+
 	// CompletedTime Completion time as a TickTick date-time string or Unix epoch milliseconds.
 	CompletedTime *TaskCompletionTime `json:"completedTime,omitempty"`
 
@@ -1070,6 +1073,9 @@ type TaskCompletionTime1 = int64
 
 // TaskCreateRequest Request body for creating a task. parentId and kind are extensions of the documented request table, taken from the Task definition.
 type TaskCreateRequest struct {
+	// ColumnId Section identifier within the task's project.
+	ColumnId *string `json:"columnId,omitempty"`
+
 	// Content Task content.
 	Content *string `json:"content,omitempty"`
 

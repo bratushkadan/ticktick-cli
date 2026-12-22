@@ -28,6 +28,7 @@ import (
 type taskCrudFlags struct {
 	title      string
 	project    string
+	column     string
 	content    string
 	desc       string
 	allDay     bool
@@ -83,6 +84,12 @@ func (f *taskCrudFlags) applyCreate(cmd *cobra.Command, req *api.TaskCreateReque
 	}
 	if fl.Changed("project") {
 		req.ProjectId = f.project
+	}
+	if fl.Changed("column") {
+		req.ColumnId = Ptr(f.column)
+	}
+	if req.ColumnId != nil && strings.TrimSpace(*req.ColumnId) == "" {
+		return fmt.Errorf("column ID cannot be blank")
 	}
 	if fl.Changed("content") {
 		req.Content = Ptr(f.content)
@@ -249,6 +256,7 @@ func taskCrudPrintTaskDetails(w io.Writer, t api.Task) {
 		[2]string{"Status", TaskStatusName(int(I32(t.Status)))},
 		[2]string{"Priority", PriorityName(int(I32(t.Priority)))},
 		[2]string{"Project", Str(t.ProjectId)},
+		[2]string{"Column", Str(t.ColumnId)},
 		[2]string{"Start", FmtTime(Str(t.StartDate))},
 		[2]string{"Due", FmtTime(Str(t.DueDate))},
 		[2]string{"Time zone", Str(t.TimeZone)},
@@ -332,12 +340,13 @@ var taskCrudCreateCmd = &cobra.Command{
 	Use:   "create --title TITLE --project PROJECT_ID",
 	Short: "Create a task",
 	Args:  cobra.NoArgs,
-	Example: `  ticktick task create --title "Buy milk" --project 6226ff9877acee87727f6bca --due 2026-01-03 --tag shopping
+	Example: `  ticktick task create --title "Buy milk" --project 6226ff9877acee87727f6bca --column 63b7bebb91c0a5474805fcd0 --due 2026-01-03 --tag shopping
 
 Example API response:
 {
   "id": "63b7bebb91c0a5474805fcd4",
   "projectId": "6226ff9877acee87727f6bca",
+  "columnId": "63b7bebb91c0a5474805fcd0",
   "title": "Task Title",
   "content": "Task Content",
   "desc": "Task Description",
@@ -530,6 +539,7 @@ func init() {
 	_ = taskCrudGetCmd.MarkFlagRequired("project")
 
 	taskCrudRegisterFlags(taskCrudCreateCmd, taskCrudCreateFlags)
+	taskCrudCreateCmd.Flags().StringVar(&taskCrudCreateFlags.column, "column", "", "section ID from column list --project PROJECT_ID")
 	_ = taskCrudCreateCmd.MarkFlagRequired("title")
 	_ = taskCrudCreateCmd.MarkFlagRequired("project")
 

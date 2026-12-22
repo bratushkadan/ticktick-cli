@@ -1108,6 +1108,9 @@ components:
         projectId:
           type: string
           description: Task project id.
+        columnId:
+          type: string
+          description: Section identifier within the task's project.
         title:
           type: string
           description: Task title.
@@ -1897,6 +1900,9 @@ components:
         projectId:
           type: string
           description: Project id.
+        columnId:
+          type: string
+          description: Section identifier within the task's project.
         content:
           type: string
           description: Task content.

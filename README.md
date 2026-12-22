@@ -244,7 +244,7 @@ RFC3339 — и нормализуются в формат API (`yyyy-MM-dd'T'HH:
 | Команда | Назначение | Аргументы и ключевые флаги |
 |---|---|---|
 | `task get` | получить задачу по id | `TASK_ID --project*` |
-| `task create` | создать задачу | `--title* --project*` + общие флаги задачи |
+| `task create` | создать задачу | `--title* --project* [--column COLUMN_ID]` + общие флаги задачи |
 | `task update` | изменить задачу (меняются только переданные флаги) | `TASK_ID --project*` + общие флаги задачи |
 | `task complete` | завершить задачу | `TASK_ID --project*` |
 | `task complete-many` | завершить до 50 задач одним запросом | `--ids* [--project]` (без `--project` — инбокс) |
@@ -261,6 +261,12 @@ RFC3339 — и нормализуются в формат API (`yyyy-MM-dd'T'HH:
 | `task comment-add` | добавить комментарий | `TASK_ID --project* --text*` |
 | `task comment-delete` | удалить комментарий | `TASK_ID COMMENT_ID --project*` |
 | `task comments-batch` | комментарии для многих задач (1–8 воркеров) | `--project --ids` или `--tasks`, опционально `--workers` и `--use-cache` |
+
+Для создания задачи в секции списка выберите ID из `ticktick column list --project "$PROJECT_ID" --json`.
+Передайте его в `ticktick task create --project "$PROJECT_ID" --title "$TITLE" --column "$COLUMN_ID" --json`.
+Проверьте `columnId` в ответе. Без флага TickTick выбирает секцию по умолчанию.
+Поле `columnId` также доступно в `task create --data` и в массиве `add` команды `task batch`.
+Явный `--column` имеет приоритет над `--data`.
 
 Общие флаги `task create` / `task update` (полный набор):
 `--all-day`, `--content`, `--data`, `--desc`, `--due`, `--item` (повторяемый),
@@ -361,7 +367,7 @@ RFC3339 — и нормализуются в формат API (`yyyy-MM-dd'T'HH:
 | Команда | Назначение |
 |---|---|
 | `init` | создать локальный кеш (требуются права root) |
-| `version` | версия CLI (`ticktick-cli 0.0.2`) |
+| `version` | версия CLI (`ticktick-cli 0.0.3`) |
 | `help` | справка по любой команде |
 | `completion` | автодополнение для bash/zsh/fish/powershell |
 

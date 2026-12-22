@@ -441,3 +441,46 @@ func TestTaskCrudDelete(t *testing.T) {
 		t.Errorf("server got %d requests, want 2", calls)
 	}
 }
+
+func TestTaskCreateColumn(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		flags   []string
+		want    string
+		invalid bool
+	}{
+		{"default", nil, "", false},
+		{"flag", []string{"--column", "section-a"}, "section-a", false},
+		{"json", []string{"--data", `{"columnId":"section-b"}`}, "section-b", false},
+		{"override", []string{"--data", `{"columnId":"section-b"}`, "--column", "section-a"}, "section-a", false},
+		{"blank", []string{"--column", "  "}, "", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			taskCrudClearChangedFlags(t, taskCrudCreateCmd)
+			old := *taskCrudCreateFlags
+			defer func() { *taskCrudCreateFlags = old; taskCrudClearChangedFlags(t, taskCrudCreateCmd) }()
+			var got map[string]any
+			taskCrudServer(t, http.MethodPost, "/open/v1/task", func(w http.ResponseWriter, r *http.Request) {
+				got = taskCrudCaptureBody(t, r)
+				taskCrudWriteJSON(w)
+			})
+			args := append([]string{"task", "create", "--project", "p1", "--title", "Example", "--data", ""}, tc.flags...)
+			var err error
+			captureOutput(t, func() { err = runCmd(t, args...) })
+			if tc.invalid {
+				if err == nil || got != nil {
+					t.Fatalf("expected rejection before POST, got %v, %v", err, got)
+				}
+				return
+			}
+			if err != nil || got == nil {
+				t.Fatalf("expected successful POST, got %v, %v", err, got)
+			}
+			if tc.want != "" {
+				taskCrudBodyString(t, got, "columnId", tc.want)
+			} else if _, ok := got["columnId"]; ok {
+				t.Error("unexpected columnId")
+			}
+		})
+	}
+}
