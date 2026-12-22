@@ -440,8 +440,14 @@ func newV2FocusRangeCmd(use, short string, run func(*cobra.Command, *api.V2Clien
 }
 
 func newV2FocusCmd() *cobra.Command {
-	cmd := &cobra.Command{Use: "focus", Short: "Read focus statistics from the TickTick web API"}
+	cmd := &cobra.Command{Use: "focus", Short: "Control the live stopwatch and read focus statistics"}
 	cmd.AddCommand(
+		stopwatchCommand("status", "Show the current focus session"),
+		stopwatchCommand("start", "Start a stopwatch, optionally on a cached task"),
+		stopwatchCommand("pause", "Pause the active stopwatch"),
+		stopwatchCommand("resume", "Continue a paused stopwatch"),
+		stopwatchCommand("switch", "Change the stopwatch task without restarting"),
+		stopwatchCommand("stop", "Finish the active stopwatch"),
 		newV2FocusRangeCmd("heatmap", "Show focus duration by day", v2FocusHeatmap),
 		newV2FocusRangeCmd("dist", "Show focus duration by project, task and tag", v2FocusDist),
 		newV2FocusRangeCmd("clock", "Show focus duration by hour", v2FocusClock),
@@ -609,8 +615,8 @@ func newV2HabitCheckinsCmd() *cobra.Command {
 func newV2Cmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "v2",
-		Short: "Read the TickTick web API with a session cookie",
-		Long:  "Read the TickTick web API. Text and JSON output use pseudonyms for IDs and tags.",
+		Short: "Use the TickTick web API with a session cookie",
+		Long:  "Use the TickTick web API. Text and JSON output use pseudonyms for IDs and tags.",
 	}
 	cmd.AddCommand(newV2SearchCmd(), newV2CompletedCmd(), newV2FocusCmd(), newV2HabitCheckinsCmd())
 	cmd.AddCommand(newV2HabitsCmd(), newV2HabitRecordsCmd(), newV2HabitSectionsCmd())

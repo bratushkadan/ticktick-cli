@@ -77,6 +77,10 @@ func v2Request[T any](ctx context.Context, c *V2Client, method, path string, que
 }
 
 func webRequest[T any](ctx context.Context, c *V2Client, version, method, path string, query url.Values, body any) (T, error) {
+	return webEndpoint[T](ctx, c, version, method, c.origin+"/api/"+version+path, query, body, nil)
+}
+
+func webEndpoint[T any](ctx context.Context, c *V2Client, version, method, endpoint string, query url.Values, body any, headers http.Header) (T, error) {
 	var result T
 	var reader io.Reader
 	if body != nil {
@@ -86,13 +90,16 @@ func webRequest[T any](ctx context.Context, c *V2Client, version, method, path s
 		}
 		reader = bytes.NewReader(data)
 	}
-	endpoint := c.origin + "/api/" + version + path
+
 	if len(query) > 0 {
 		endpoint += "?" + query.Encode()
 	}
 	req, err := http.NewRequestWithContext(ctx, method, endpoint, reader)
 	if err != nil {
 		return result, fmt.Errorf("could not construct %s API request", version)
+	}
+	if headers != nil {
+		req.Header = headers.Clone()
 	}
 	req.Header.Set("Cookie", c.cookie)
 	req.Header.Set("Accept", "application/json")
